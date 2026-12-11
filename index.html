@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Christmas Sleeps 🎅</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, #246b45, #092b1b);
+      color: white;
+      font-family: system-ui, sans-serif;
+      text-align: center;
+    }
+
+    main {
+      padding: 24px;
+    }
+
+    h1 {
+      font-size: 2rem;
+    }
+
+    #sleeps {
+      font-size: clamp(100px, 30vw, 180px);
+      font-weight: bold;
+      color: #ffdf80;
+      line-height: 1.2;
+    }
+
+    #message {
+      font-size: 1.8rem;
+      font-weight: bold;
+    }
+
+    .festive {
+      font-size: 60px;
+      margin: 20px;
+    }
+
+    footer {
+      margin-top: 40px;
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="festive">❄️ 🎅 ❄️</div>
+    <h1>How many sleeps until Christmas?</h1>
+    <div id="sleeps"></div>
+    <div id="message"></div>
+    <div class="festive">🎁 🎄 🎁</div>
+
+    <footer>Made with ❤️ by Squiggled Octopus 🐙</footer>
+  </main>
+
+  <script>
+    function updateCountdown() {
+      const now = new Date();
+      const year = now.getFullYear();
+
+      const today = Date.UTC(
+        year, now.getMonth(), now.getDate()
+      );
+
+      let christmas = Date.UTC(year, 11, 25);
+
+      if (today > christmas) {
+        christmas = Date.UTC(year + 1, 11, 25);
+      }
+
+      const sleeps = (christmas - today) / 86400000;
+
+      document.getElementById("sleeps").textContent = sleeps;
+
+      document.getElementById("message").textContent =
+        sleeps === 0 ? "Merry Christmas!" :
+        sleeps === 1 ? "SLEEP TO GO!" :
+        "SLEEPS TO GO!";
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+  </script>
+</body>
+</html>

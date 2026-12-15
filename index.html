@@ -19,6 +19,8 @@
 
     main {
       padding: 24px;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
 
     h1 {
@@ -38,8 +40,48 @@
     }
 
     .festive {
-      font-size: 60px;
+      font-size: clamp(36px, 14vw, 60px);
       margin: 20px;
+    }
+
+    .greeting {
+      max-width: 14ch;
+      margin-inline: auto;
+      color: #ffdf80;
+      font-size: clamp(2.4rem, 9vw, 5rem);
+      line-height: 1.1;
+    }
+
+    #note {
+      max-width: 32ch;
+      margin: 16px auto;
+      font-size: 1.2rem;
+      line-height: 1.5;
+    }
+
+    #decorations {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    #decorations span {
+      position: absolute;
+      color: white;
+      opacity: 0.75;
+      top: var(--rest);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      #decorations span {
+        top: -24px;
+        animation: fall linear infinite;
+      }
+
+      @keyframes fall {
+        to { transform: translateY(calc(100vh + 48px)) rotate(360deg); }
+      }
     }
 
     footer {
@@ -50,43 +92,87 @@
   </style>
 </head>
 <body>
+  <div id="decorations" aria-hidden="true"></div>
   <main>
     <div class="festive">❄️ 🎅 ❄️</div>
     <h1>How many sleeps until Christmas?</h1>
     <div id="sleeps"></div>
     <div id="message"></div>
+    <p id="note" hidden></p>
     <div class="festive">🎁 🎄 🎁</div>
 
     <footer>Made with ❤️ by squiggledoctopus 🐙</footer>
   </main>
 
   <script>
+    const messages = [
+      "One week to go! The elves are wrapping presents. 🎁",
+      "Rudolph’s nose is shining bright! 🔴",
+      "Can you hear sleigh bells yet? 🔔",
+      "The reindeer are practising their rooftop landings! 🦌",
+      "Santa’s checking his list twice! 📜",
+      "The sleigh is packed. Tomorrow is Christmas Eve! 🛷"
+    ];
+
+    function decorate(celebrating) {
+      const layer = document.getElementById("decorations");
+      const pieces = celebrating ? ["⭐", "🎊", "✨"] : ["❄"];
+      // Keep the snowfall in the side margins, even on small screens.
+      for (let i = 0; i < 24; i++) {
+        const piece = document.createElement("span");
+        piece.textContent = pieces[i % pieces.length];
+        piece.style[i % 2 ? "left" : "right"] =
+          `calc(${Math.random()} * max(6px, (100vw - 760px) / 2))`;
+        piece.style.fontSize = (10 + i % 6) + "px";
+        piece.style.animationDuration = (10 + i % 7) + "s";
+        piece.style.animationDelay = -(i / 24) * (10 + i % 7) + "s";
+        piece.style.setProperty("--rest", (i * 4) + "%");
+        layer.append(piece);
+      }
+    }
+
+    let midnightTimer;
     function updateCountdown() {
       const now = new Date();
       const year = now.getFullYear();
+      const month = now.getMonth();
+      const day = now.getDate();
+      const decemberDay = month === 11 ? day : 0;
+      const eve = decemberDay === 24;
+      const christmas = decemberDay === 25;
+      const greeting = christmas || decemberDay === 26;
 
-      const today = Date.UTC(
-        year, now.getMonth(), now.getDate()
-      );
+      // Compare local calendar dates without daylight-saving time shifts.
+      const today = Date.UTC(year, month, day);
+      const target = Date.UTC(decemberDay > 25 ? year + 1 : year, 11, 25);
+      const heading = document.querySelector("h1");
+      heading.classList.toggle("greeting", greeting);
+      heading.textContent = christmas ? "Merry Christmas!" :
+        greeting ? "Hope you had a magical Christmas!" :
+        eve ? "It’s Christmas Eve!" : "How many sleeps until Christmas?";
 
-      let christmas = Date.UTC(year, 11, 25);
+      document.getElementById("sleeps").textContent = greeting ? "" : (target - today) / 86400000;
+      document.getElementById("message").textContent = greeting ? "" :
+        eve ? "MORE SLEEP!" : "SLEEPS TO GO!";
 
-      if (today > christmas) {
-        christmas = Date.UTC(year + 1, 11, 25);
-      }
+      const note = document.getElementById("note");
+      note.textContent = eve
+        ? "Santa is coming tonight! Leave milk and cookies for Santa and a crunchy carrot for Rudolph! 🥛 🍪 🥕"
+        : messages[decemberDay - 18] || "";
+      note.hidden = !note.textContent;
 
-      const sleeps = (christmas - today) / 86400000;
+      document.getElementById("decorations").replaceChildren();
+      if (decemberDay >= 18 && decemberDay <= 25) decorate(christmas);
 
-      document.getElementById("sleeps").textContent = sleeps;
-
-      document.getElementById("message").textContent =
-        sleeps === 0 ? "Merry Christmas!" :
-        sleeps === 1 ? "SLEEP TO GO!" :
-        "SLEEPS TO GO!";
+      clearTimeout(midnightTimer);
+      const midnight = new Date(year, month, day + 1);
+      midnightTimer = setTimeout(updateCountdown, midnight - now);
     }
 
     updateCountdown();
-    setInterval(updateCountdown, 1000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) updateCountdown();
+    });
   </script>
 
 

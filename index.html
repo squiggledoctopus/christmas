@@ -59,6 +59,28 @@
       line-height: 1.5;
     }
 
+    #gift {
+      font-size: clamp(1.35rem, 5vw, 2rem);
+      font-weight: bold;
+    }
+
+    #giftDay {
+      display: block;
+      color: #ffdf80;
+      font-size: 1.1rem;
+    }
+
+    #giftIcon {
+      display: block;
+      font-size: 3rem;
+      margin: 8px 0;
+    }
+
+    #clock {
+      font-variant-numeric: tabular-nums;
+      font-size: 1.5rem;
+    }
+
     #decorations {
       position: fixed;
       inset: 0;
@@ -77,6 +99,16 @@
       #decorations span {
         top: -24px;
         animation: fall linear infinite;
+      }
+
+      #decorations.fireworks span {
+        top: var(--rest);
+        animation-name: burst;
+      }
+
+      @keyframes burst {
+        0%, 60%, 100% { opacity: 0; transform: scale(.2); }
+        78% { opacity: .9; transform: scale(1.15); }
       }
 
       @keyframes fall {
@@ -99,6 +131,12 @@
     <div id="sleeps"></div>
     <div id="message"></div>
     <p id="note" hidden></p>
+    <p id="clock" role="timer" hidden></p>
+    <div id="gift" hidden>
+      <span id="giftDay"></span>
+      <span id="giftIcon" aria-hidden="true"></span>
+      <span id="giftName"></span>
+    </div>
     <div class="festive">🎁 🎄 🎁</div>
 
     <footer>Made with ❤️ by squiggledoctopus 🐙</footer>
@@ -114,21 +152,48 @@
       "The sleigh is packed. Tomorrow is Christmas Eve! 🛷"
     ];
 
-    function decorate(celebrating) {
+    const gifts = [
+      ["🐦 🍐", "A partridge in a pear tree"],
+      ["🕊️ 🕊️", "Two turtle doves"],
+      ["🐔", "Three French hens"],
+      ["🐦 🎶", "Four calling birds"],
+      ["💍", "Five gold rings"],
+      ["🪿 🥚", "Six geese a-laying"],
+      ["🦢", "Seven swans a-swimming"],
+      ["🐄 🥛", "Eight maids a-milking"],
+      ["💃", "Nine ladies dancing"],
+      ["🎩", "Ten lords a-leaping"],
+      ["🪈", "Eleven pipers piping"],
+      ["🥁", "Twelve drummers drumming"]
+    ];
+
+    function decorate(pieces) {
       const layer = document.getElementById("decorations");
-      const pieces = celebrating ? ["⭐", "🎊", "✨"] : ["❄"];
-      // Keep the snowfall in the side margins, even on small screens.
+      const fireworks = layer.classList.contains("fireworks");
+      // Keep the decorations in the side margins, even on small screens.
       for (let i = 0; i < 24; i++) {
         const piece = document.createElement("span");
         piece.textContent = pieces[i % pieces.length];
         piece.style[i % 2 ? "left" : "right"] =
           `calc(${Math.random()} * max(6px, (100vw - 760px) / 2))`;
         piece.style.fontSize = (10 + i % 6) + "px";
+        if (fireworks) piece.style.marginInline = "3px";
         piece.style.animationDuration = (10 + i % 7) + "s";
-        piece.style.animationDelay = -(i / 24) * (10 + i % 7) + "s";
+        piece.style.animationDelay = -((fireworks ? (i * 7) % 24 : i) / 24) * (10 + i % 7) + "s";
         piece.style.setProperty("--rest", (i * 4) + "%");
         layer.append(piece);
       }
+    }
+
+    const clock = document.getElementById("clock");
+    let tickTimer;
+    function tick(midnight) {
+      const remaining = midnight - Date.now();
+      if (remaining <= 0) return;
+      const seconds = Math.ceil(remaining / 1000);
+      const time = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+      clock.textContent = time.map(n => String(n).padStart(2, "0")).join(":") + " until midnight!";
+      tickTimer = setTimeout(() => tick(midnight), remaining % 1000 || 1000);
     }
 
     let midnightTimer;
@@ -139,18 +204,34 @@
       const day = now.getDate();
       const decemberDay = month === 11 ? day : 0;
       const eve = decemberDay === 24;
-      const christmas = decemberDay === 25;
-      const greeting = christmas || decemberDay === 26;
+      // December 25–31 are days 1–7. January 1–5 are days 8–12.
+      const giftDay = decemberDay >= 25 ? day - 24 : month === 0 && day <= 5 ? day + 7 : 0;
+      const littleChristmas = month === 0 && day === 6;
+      const greeting = giftDay > 0 || littleChristmas;
+      const greetings = {
+        1: "Merry Christmas!",
+        2: "Hope you had a magical Christmas!",
+        7: "It’s New Year’s Eve!",
+        8: "Happy New Year!"
+      };
+      const heading = document.querySelector("h1");
+      heading.classList.toggle("greeting", greeting);
+      if (littleChristmas) heading.textContent = "Happy Little Christmas!";
+      else if (giftDay) heading.textContent = greetings[giftDay] || "The Twelve Days of Christmas";
+      else heading.textContent = eve ? "It’s Christmas Eve!" : "How many sleeps until Christmas?";
+
+      const gift = document.getElementById("gift");
+      gift.hidden = !giftDay;
+      if (giftDay) {
+        const [icon, name] = gifts[giftDay - 1];
+        document.getElementById("giftDay").textContent = `Day ${giftDay} of 12`;
+        document.getElementById("giftIcon").textContent = icon;
+        document.getElementById("giftName").textContent = name;
+      }
 
       // Compare local calendar dates without daylight-saving time shifts.
       const today = Date.UTC(year, month, day);
-      const target = Date.UTC(decemberDay > 25 ? year + 1 : year, 11, 25);
-      const heading = document.querySelector("h1");
-      heading.classList.toggle("greeting", greeting);
-      heading.textContent = christmas ? "Merry Christmas!" :
-        greeting ? "Hope you had a magical Christmas!" :
-        eve ? "It’s Christmas Eve!" : "How many sleeps until Christmas?";
-
+      const target = Date.UTC(year, 11, 25);
       document.getElementById("sleeps").textContent = greeting ? "" : (target - today) / 86400000;
       document.getElementById("message").textContent = greeting ? "" :
         eve ? "MORE SLEEP!" : "SLEEPS TO GO!";
@@ -161,17 +242,25 @@
         : messages[decemberDay - 18] || "";
       note.hidden = !note.textContent;
 
-      document.getElementById("decorations").replaceChildren();
-      if (decemberDay >= 18 && decemberDay <= 25) decorate(christmas);
+      const layer = document.getElementById("decorations");
+      layer.replaceChildren();
+      layer.classList.toggle("fireworks", giftDay === 8);
+      if (giftDay === 8) decorate(["🎆", "🎇", "✨"]);
+      else if (giftDay === 1) decorate(["⭐", "🎊", "✨"]);
+      else if (decemberDay >= 18 && decemberDay <= 24) decorate(["❄"]);
 
       clearTimeout(midnightTimer);
       const midnight = new Date(year, month, day + 1);
       midnightTimer = setTimeout(updateCountdown, midnight - now);
+      clearTimeout(tickTimer);
+      clock.hidden = giftDay !== 7;
+      if (!clock.hidden && !document.hidden) tick(midnight);
     }
 
     updateCountdown();
     document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) updateCountdown();
+      if (document.hidden) clearTimeout(tickTimer);
+      else updateCountdown();
     });
   </script>
 
